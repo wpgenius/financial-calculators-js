@@ -25,6 +25,20 @@ test( 'every calculator tab renders results', async ( { page } ) => {
 		await expect( demo.locator( '.result.main .v' ) ).toHaveText( main );
 	}
 	await expect( demo.locator( '[data-table] tbody tr' ) ).toHaveCount( 20 );
+	for ( const [ tab, main ] of [ [ 'Step-up SIP', '₹33,74,326' ], [ 'FD', '₹1,41,478' ], [ 'RD', /₹/ ], [ 'CAGR', '14.87%' ], [ 'Retirement', '₹16,416' ], [ 'PPF', '₹40,68,209' ] ] ) {
+		await demo.getByRole( 'tab', { name: tab, exact: true } ).click();
+		await expect( demo.locator( '.result.main .v' ) ).toHaveText( main );
+	}
+	await expect( demo.locator( '[data-table] tbody tr' ) ).toHaveCount( 15 );
+} );
+
+test( 'inputs that contradict each other show the reason, and recover', async ( { page } ) => {
+	const demo = page.locator( '#calc-demo' );
+	await demo.getByRole( 'tab', { name: 'Retirement', exact: true } ).click();
+	await demo.getByLabel( 'Age today' ).fill( '65' );
+	await expect( demo.locator( '[data-note]' ) ).toContainText( 'retirementAge must be more than currentAge' );
+	await demo.getByLabel( 'Age today' ).fill( '30' );
+	await expect( demo.locator( '.result.main .v' ) ).toHaveText( '₹16,416' );
 } );
 
 test( 'the goal demo shows the target year from startYear', async ( { page } ) => {
@@ -68,6 +82,6 @@ test( 'the theme toggle switches and remembers dark mode', async ( { page } ) =>
 test( 'the docs page loads with its table of contents', async ( { page } ) => {
 	await page.goto( '/_site/docs.html' );
 	await expect( page.getByRole( 'heading', { name: 'Documentation' } ) ).toBeVisible();
-	await expect( page.locator( '.toc a' ) ).toHaveCount( 16 );
+	await expect( page.locator( '.toc a' ) ).toHaveCount( 22 );
 	await expect( page.locator( '[data-version]' ) ).toHaveText( /^v\d/ );
 } );

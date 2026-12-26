@@ -12,7 +12,7 @@
 	<script>try{var t=localStorage.getItem("fc-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 	<link rel="stylesheet" href="assets/site.css">
 	<title>Documentation – financial-calculators</title>
-	<meta name="description" content="API documentation for financial-calculators: sip, lumpsum, swp, goal and emi calculators, number formatting, compact amounts and amounts in words.">
+	<meta name="description" content="API documentation for financial-calculators: SIP, step-up SIP, lump sum, SWP, goal, EMI, FD, RD, PPF, CAGR and retirement calculators, number formatting, compact amounts and amounts in words.">
 	<meta property="og:title" content="financial-calculators documentation">
 	<meta property="og:description" content="Every function, input and result of the financial-calculators JavaScript library.">
 	<meta property="og:image:alt" content="financial-calculators documentation">
@@ -49,6 +49,12 @@
 			<li><a href="#swp">swp()</a></li>
 			<li><a href="#goal">goal()</a></li>
 			<li><a href="#emi">emi()</a></li>
+			<li><a href="#fd">fd()</a></li>
+			<li><a href="#rd">rd()</a></li>
+			<li><a href="#cagr">cagr()</a></li>
+			<li><a href="#step-up-sip">stepUpSip()</a></li>
+			<li><a href="#ppf">ppf()</a></li>
+			<li><a href="#retirement">retirement()</a></li>
 			<li><a href="#by-name">calculate(), types(), register()</a></li>
 			<li><a href="#format-number">formatNumber()</a></li>
 			<li><a href="#format-currency">formatCurrency()</a></li>
@@ -180,8 +186,104 @@ g.monthlyInvestment; // 25602 (rounded)</code></pre>
 loan.emi;           // 8652.67…
 loan.totalInterest; // 3832.09…</code></pre>
 
+		<h2 id="fd">fd( inputs )</h2>
+		<p>Fixed deposit: one amount for a fixed term, with the interest paid at maturity or paid out regularly.</p>
+		<table>
+			<thead><tr><th>Input</th><th>Meaning</th></tr></thead>
+			<tbody>
+				<tr><td><code>amount</code></td><td>Amount deposited.</td></tr>
+				<tr><td><code>annualRate</code></td><td>Interest, % a year.</td></tr>
+				<tr><td><code>years</code></td><td>Term in years.</td></tr>
+				<tr><td><code>compoundingPerYear</code></td><td>Optional whole number: 1 yearly, 4 quarterly (default), 12 monthly.</td></tr>
+				<tr><td><code>payout</code></td><td>Optional: <code>'maturity'</code> (default), <code>'monthly'</code>, <code>'quarterly'</code> or <code>'yearly'</code>.</td></tr>
+			</tbody>
+		</table>
+		<p>Returns <code>{ invested, returns, total, payoutAmount, months, series }</code>. <code>returns</code> is all the interest, paid out or not; <code>payoutAmount</code> is one full period's payout, 0 at maturity. Series points <code>{ year, month, invested, interest, total }</code>.</p>
+		<p>A payout is what the deposit earns in that period at the same effective rate, so a monthly payout is slightly less than a third of a quarterly one, as at a bank.</p>
+<pre><code>fd( { amount: 100000, annualRate: 7, years: 5 } ).total;                             // 141477.81…
+fd( { amount: 100000, annualRate: 7, years: 5, payout: 'quarterly' } ).payoutAmount; // 1750</code></pre>
+
+		<h2 id="rd">rd( inputs )</h2>
+		<p>Recurring deposit: the same amount at the start of every month, compounded quarterly by default. The result is the same as the formula Indian banks use.</p>
+		<table>
+			<thead><tr><th>Input</th><th>Meaning</th></tr></thead>
+			<tbody>
+				<tr><td><code>monthlyAmount</code></td><td>Amount deposited each month.</td></tr>
+				<tr><td><code>annualRate</code></td><td>Interest, % a year.</td></tr>
+				<tr><td><code>years</code></td><td>Term in years.</td></tr>
+				<tr><td><code>compoundingPerYear</code></td><td>Optional whole number: 1 yearly, 4 quarterly (default), 12 monthly.</td></tr>
+			</tbody>
+		</table>
+		<p>Returns <code>{ invested, returns, total, months, series }</code>; series points <code>{ year, month, invested, total }</code>.</p>
+<pre><code>rd( { monthlyAmount: 5000, annualRate: 7, years: 1 } ).total; // 62310.66…</code></pre>
+
+		<h2 id="cagr">cagr( inputs )</h2>
+		<p>Compound annual growth rate: the steady yearly rate that turns the start value into the end value. Negative for a loss.</p>
+		<table>
+			<thead><tr><th>Input</th><th>Meaning</th></tr></thead>
+			<tbody>
+				<tr><td><code>startValue</code></td><td>Value at the start; more than 0.</td></tr>
+				<tr><td><code>endValue</code></td><td>Value at the end.</td></tr>
+				<tr><td><code>years</code></td><td>Duration in years.</td></tr>
+			</tbody>
+		</table>
+		<p>Returns <code>{ cagr, startValue, endValue, gain, totalReturn, months, series }</code>. <code>cagr</code> and <code>totalReturn</code> are percentages (<code>12</code> for 12%). Series points <code>{ year, month, value }</code> grow at the steady rate; they aren't the real path.</p>
+<pre><code>cagr( { startValue: 100000, endValue: 200000, years: 5 } ).cagr; // 14.86…</code></pre>
+
+		<h2 id="step-up-sip">stepUpSip( inputs )</h2>
+		<p>A SIP whose monthly amount rises once a year, by a percentage or by a fixed amount.</p>
+		<table>
+			<thead><tr><th>Input</th><th>Meaning</th></tr></thead>
+			<tbody>
+				<tr><td><code>monthlyAmount</code></td><td>Amount invested each month in the first year.</td></tr>
+				<tr><td><code>annualRate</code></td><td>Expected return, % a year.</td></tr>
+				<tr><td><code>years</code></td><td>Duration in years.</td></tr>
+				<tr><td><code>stepUpRate</code></td><td>Optional: yearly rise, % (10 for 10%).</td></tr>
+				<tr><td><code>stepUpAmount</code></td><td>Optional: yearly rise as an amount. Use one of the two; both throw a <code>RangeError</code>.</td></tr>
+			</tbody>
+		</table>
+		<p>Returns <code>{ invested, returns, total, finalMonthlyAmount, months, series }</code>. <code>finalMonthlyAmount</code> is the monthly amount in the last year. Series points <code>{ year, month, invested, total }</code>.</p>
+<pre><code>stepUpSip( { monthlyAmount: 10000, annualRate: 12, years: 10, stepUpRate: 10 } ).total; // 3374326.26…</code></pre>
+
+		<h2 id="ppf">ppf( inputs )</h2>
+		<p>Public Provident Fund: one deposit at the start of every year, with interest credited yearly. The rate and the deposit limit are inputs, because the government changes them.</p>
+		<table>
+			<thead><tr><th>Input</th><th>Meaning</th></tr></thead>
+			<tbody>
+				<tr><td><code>yearlyAmount</code></td><td>Amount deposited each year.</td></tr>
+				<tr><td><code>annualRate</code></td><td>Interest, % a year.</td></tr>
+				<tr><td><code>years</code></td><td>Optional: 15 (default), or 15 plus extensions of 5 with deposits: 20, 25…</td></tr>
+				<tr><td><code>maxYearlyAmount</code></td><td>Optional deposit limit; a larger <code>yearlyAmount</code> throws a <code>RangeError</code>.</td></tr>
+			</tbody>
+		</table>
+		<p>Returns <code>{ invested, returns, total, months, schedule, series }</code>. <code>schedule</code> has one row per year: <code>{ year, deposit, interest, balance }</code>. Series points <code>{ year, month, invested, total }</code>.</p>
+<pre><code>ppf( { yearlyAmount: 150000, annualRate: 7.1 } ).total; // 4068209.22…</code></pre>
+
+		<h2 id="retirement">retirement( inputs )</h2>
+		<p>The savings needed on the day of retirement to pay the monthly expenses until <code>lifeExpectancy</code>, and the monthly investment needed to reach them. After retirement, expenses are withdrawn at the start of every month and rise once a year.</p>
+		<table>
+			<thead><tr><th>Input</th><th>Meaning</th></tr></thead>
+			<tbody>
+				<tr><td><code>currentAge</code></td><td>Age today, in years.</td></tr>
+				<tr><td><code>retirementAge</code></td><td>More than <code>currentAge</code>.</td></tr>
+				<tr><td><code>lifeExpectancy</code></td><td>The age the savings must last to; more than <code>retirementAge</code>.</td></tr>
+				<tr><td><code>monthlyExpenses</code></td><td>Monthly expenses at today's prices.</td></tr>
+				<tr><td><code>currentSavings</code></td><td>Optional, default 0: savings already put aside.</td></tr>
+				<tr><td><code>inflationRate</code></td><td>Inflation, % a year.</td></tr>
+				<tr><td><code>annualRate</code></td><td>Expected return before retirement, % a year.</td></tr>
+				<tr><td><code>retirementRate</code></td><td>Expected return after retirement, % a year.</td></tr>
+			</tbody>
+		</table>
+		<p>Returns <code>{ expensesAtRetirement, corpus, savingsFutureValue, shortfall, monthlyInvestment, totalInvested, months, retirementMonths, series }</code>, plus <code>retirementYear</code> when you pass <code>startYear</code>. <code>corpus</code> is the savings needed; <code>months</code> runs until retirement, <code>retirementMonths</code> after it. Series points <code>{ year, month, age, balance }</code> cover both, with a point at retirement.</p>
+<pre><code>const plan = retirement( {
+  currentAge: 30, retirementAge: 60, lifeExpectancy: 85, monthlyExpenses: 50000,
+  currentSavings: 500000, inflationRate: 6, annualRate: 12, retirementRate: 7,
+} );
+plan.corpus;            // 72926275.26…
+plan.monthlyInvestment; // 16415.78…</code></pre>
+
 		<h2 id="by-name">calculate(), types(), register()</h2>
-<pre><code>types();                                                  // [ 'sip', 'lumpsum', 'swp', 'goal', 'emi' ]
+<pre><code>types();                                                  // [ 'sip', 'lumpsum', 'swp', 'goal', 'emi', 'fd', … ]
 calculate( 'emi', { principal: 100000, annualRate: 7, years: 1 } ); // same as emi( … )
 register( 'myCalc', ( inputs ) =&gt; ( { /* … */ } ) );       // add or replace a calculator</code></pre>
 		<p><code>calculate()</code> throws on an unknown type. Use it when the calculator comes from settings or markup, for example <code>data-calculator="sip"</code>.</p>
@@ -266,6 +368,12 @@ const loan: EmiResult = emi( { principal: 100000, annualRate: 7, years: 1 } );</
 				<tr><td>SWP</td><td>Each month: withdraw, then the rest grows by <code>i</code>; stops at zero.</td></tr>
 				<tr><td>Goal</td><td>Future cost <code>C × (1 + inflation)^years</code>; savings grow yearly; the gap is divided by the SIP factor.</td></tr>
 				<tr><td>EMI</td><td><code>P × i × (1 + i)^n / ((1 + i)^n − 1)</code>; at 0%, <code>P / n</code>.</td></tr>
+				<tr><td>FD</td><td><code>P × (1 + r / k)^(k × years)</code>; a payout of m months is <code>P × ((1 + r / k)^(k × m / 12) − 1)</code>.</td></tr>
+				<tr><td>RD</td><td>The SIP formula with <code>i = (1 + r / k)^(k / 12) − 1</code>, k = compounding per year.</td></tr>
+				<tr><td>CAGR</td><td><code>(end / start)^(1 / years) − 1</code></td></tr>
+				<tr><td>Step-up SIP</td><td>Each month: add that year's amount, then grow by <code>i</code>.</td></tr>
+				<tr><td>PPF</td><td>Each year: <code>(balance + deposit) × (1 + r)</code>.</td></tr>
+				<tr><td>Retirement</td><td>Corpus: every month's expenses after retirement, discounted by <code>i</code>; the gap after savings is divided by the SIP factor.</td></tr>
 			</tbody>
 		</table>
 		<p>The unit tests check each formula against reference values. Found a result that looks wrong? <a href="https://github.com/wpgenius/financial-calculators-js/issues/new?template=bug_report.yml">Report it</a> with the inputs and the value you expected.</p>

@@ -3,19 +3,25 @@ import { lumpsum } from './lumpsum.js';
 import { swp } from './swp.js';
 import { goal } from './goal.js';
 import { emi } from './emi.js';
+import { fd } from './fd.js';
+import { rd } from './rd.js';
+import { cagr } from './cagr.js';
+import { stepUpSip } from './step-up-sip.js';
+import { ppf } from './ppf.js';
+import { retirement } from './retirement.js';
 
 /**
- * Every calculator, by type. New calculators (FD, step-up SIP, RD, PPF, CAGR,
- * retirement) are added as a file in this folder and one line here.
+ * Every calculator, by type. A new calculator is a file in this folder and
+ * its name here.
  */
 // A Map, so any name works as a type: on a plain object "__proto__" would
 // replace the prototype instead of adding a calculator.
-const registry = new Map( Object.entries( { sip, lumpsum, swp, goal, emi } ) );
+const registry = new Map( Object.entries( { sip, lumpsum, swp, goal, emi, fd, rd, cagr, stepUpSip, ppf, retirement } ) );
 
 /**
  * The calculator types available.
  *
- * @return {string[]} Types, e.g. [ 'sip', 'lumpsum', 'swp', 'goal', 'emi' ].
+ * @return {string[]} Types, e.g. [ 'sip', 'lumpsum', 'swp', … ].
  */
 export function types() {
 	return [ ...registry.keys() ];
@@ -50,4 +56,4 @@ export function register( type, fn ) {
 	registry.set( type, fn );
 }
 
-export { sip, lumpsum, swp, goal, emi };
+export { sip, lumpsum, swp, goal, emi, fd, rd, cagr, stepUpSip, ppf, retirement };

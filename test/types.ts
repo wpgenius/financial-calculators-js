@@ -39,3 +39,18 @@ export { total, depleted, monthly, firstYear, viaName, kind, all, text, fromGlob
 // belowHundred (v1.2).
 const hindi: string = amountInWords( 21, { words: { belowHundred: Array.from( { length: 100 }, () => '' ) } } );
 void hindi;
+
+// v1.3 calculators.
+import { fd, rd, cagr, stepUpSip, ppf, retirement } from '@wpgenius/financial-calculators';
+const v13: number[] = [
+	fd( { amount: 1, annualRate: 1, years: 1, payout: 'monthly' } ).payoutAmount,
+	rd( { monthlyAmount: 1, annualRate: 1, years: 1 } ).total,
+	cagr( { startValue: 1, endValue: 2, years: 1 } ).cagr,
+	stepUpSip( { monthlyAmount: 1, annualRate: 1, years: 1, stepUpRate: '10' } ).finalMonthlyAmount,
+	ppf( { yearlyAmount: 1, annualRate: 7.1 } ).schedule[ 0 ].deposit,
+	retirement( { currentAge: 30, retirementAge: 60, lifeExpectancy: 85, monthlyExpenses: 1, inflationRate: 6, annualRate: 12, retirementRate: 7 } ).series[ 0 ].age,
+	calculate( 'ppf', { yearlyAmount: 1, annualRate: 7.1 } ).total,
+];
+// @ts-expect-error: unknown payout.
+fd( { amount: 1, annualRate: 1, years: 1, payout: 'weekly' } );
+void v13;
