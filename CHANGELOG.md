@@ -3,6 +3,17 @@
 All notable changes, newest first. The release workflow writes each section
 from the issues the merged pull requests closed; don't edit it by hand.
 
+## 1.3.0 – 2026-12-26
+
+### Changes
+- FD calculator (#45)
+- RD calculator (#46)
+- CAGR calculator (#47)
+- Step-up SIP calculator (#48)
+- PPF calculator (#49)
+- Retirement calculator (#50)
+- Fix the lint error ESLint 10 reports in amountInWords (#51)
+
 ## 1.2.0 – 2026-11-26
 
 ### Changes

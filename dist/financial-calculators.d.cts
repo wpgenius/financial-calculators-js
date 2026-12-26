@@ -150,12 +150,165 @@ export interface EmiResult {
 	series: EmiPoint[];
 }
 
+export interface FdInputs extends StartYearInput {
+	/** Amount deposited. */
+	amount: NumericInput;
+	/** Interest, % a year. */
+	annualRate: NumericInput;
+	/** Term in years. */
+	years: NumericInput;
+	/** A whole number: 1 yearly, 4 quarterly (default), 12 monthly. */
+	compoundingPerYear?: NumericInput;
+	/** When the interest is paid. Default 'maturity'. */
+	payout?: 'maturity' | 'monthly' | 'quarterly' | 'yearly';
+}
+
+export interface FdPoint extends GrowthPoint {
+	/** Interest so far, paid out or not. */
+	interest: number;
+}
+
+export interface FdResult {
+	invested: number;
+	/** All the interest, paid out or not. */
+	returns: number;
+	/** invested + returns. */
+	total: number;
+	/** One full period's payout; 0 when paid at maturity. */
+	payoutAmount: number;
+	months: number;
+	series: FdPoint[];
+}
+
+export interface RdInputs extends StartYearInput {
+	/** Amount deposited at the start of every month. */
+	monthlyAmount: NumericInput;
+	/** Interest, % a year. */
+	annualRate: NumericInput;
+	/** Term in years. */
+	years: NumericInput;
+	/** A whole number: 1 yearly, 4 quarterly (default), 12 monthly. */
+	compoundingPerYear?: NumericInput;
+}
+
+export type RdResult = SipResult;
+
+export interface CagrInputs extends StartYearInput {
+	/** More than 0. */
+	startValue: NumericInput;
+	endValue: NumericInput;
+	years: NumericInput;
+}
+
+export interface CagrPoint extends SeriesPoint {
+	/** The value growing at the steady rate. */
+	value: number;
+}
+
+export interface CagrResult {
+	/** % a year; negative for a loss. */
+	cagr: number;
+	startValue: number;
+	endValue: number;
+	/** endValue − startValue. */
+	gain: number;
+	/** The gain as a % of startValue. */
+	totalReturn: number;
+	months: number;
+	series: CagrPoint[];
+}
+
+export interface StepUpSipInputs extends SipInputs {
+	/** Yearly rise of the monthly amount, %. Use this or stepUpAmount. */
+	stepUpRate?: NumericInput;
+	/** Yearly rise of the monthly amount, as an amount. */
+	stepUpAmount?: NumericInput;
+}
+
+export interface StepUpSipResult extends SipResult {
+	/** The monthly amount in the last year. */
+	finalMonthlyAmount: number;
+}
+
+export interface PpfInputs extends StartYearInput {
+	/** Amount deposited at the start of every year. */
+	yearlyAmount: NumericInput;
+	/** Interest, % a year. */
+	annualRate: NumericInput;
+	/** 15 (default), or 15 plus extensions of 5: 20, 25… */
+	years?: NumericInput;
+	/** Deposit limit; a larger yearlyAmount throws. */
+	maxYearlyAmount?: NumericInput;
+}
+
+export interface PpfScheduleRow {
+	/** From 1. */
+	year: number;
+	deposit: number;
+	interest: number;
+	/** Balance at the end of that year. */
+	balance: number;
+}
+
+export interface PpfResult extends SipResult {
+	schedule: PpfScheduleRow[];
+}
+
+export interface RetirementInputs extends StartYearInput {
+	currentAge: NumericInput;
+	/** More than currentAge. */
+	retirementAge: NumericInput;
+	/** The age the savings must last to; more than retirementAge. */
+	lifeExpectancy: NumericInput;
+	/** At today's prices. */
+	monthlyExpenses: NumericInput;
+	/** Savings already put aside for it (default 0). */
+	currentSavings?: NumericInput;
+	/** Inflation, % a year. */
+	inflationRate: NumericInput;
+	/** Expected return before retirement, % a year. */
+	annualRate: NumericInput;
+	/** Expected return after retirement, % a year. */
+	retirementRate: NumericInput;
+}
+
+export interface RetirementPoint extends SeriesPoint {
+	age: number;
+	/** Savings at that age: growing until retirement, then spent. */
+	balance: number;
+}
+
+export interface RetirementResult {
+	/** Monthly expenses in the first year of retirement. */
+	expensesAtRetirement: number;
+	/** Savings needed on the day of retirement. */
+	corpus: number;
+	savingsFutureValue: number;
+	shortfall: number;
+	/** 0 when the savings already cover the corpus. */
+	monthlyInvestment: number;
+	totalInvested: number;
+	/** Months until retirement. */
+	months: number;
+	/** Months from retirement to lifeExpectancy. */
+	retirementMonths: number;
+	/** The calendar year of retirement, when a startYear was given. */
+	retirementYear?: number;
+	series: RetirementPoint[];
+}
+
 export interface CalculatorMap {
 	sip: { inputs: SipInputs; result: SipResult };
 	lumpsum: { inputs: LumpsumInputs; result: LumpsumResult };
 	swp: { inputs: SwpInputs; result: SwpResult };
 	goal: { inputs: GoalInputs; result: GoalResult };
 	emi: { inputs: EmiInputs; result: EmiResult };
+	fd: { inputs: FdInputs; result: FdResult };
+	rd: { inputs: RdInputs; result: RdResult };
+	cagr: { inputs: CagrInputs; result: CagrResult };
+	stepUpSip: { inputs: StepUpSipInputs; result: StepUpSipResult };
+	ppf: { inputs: PpfInputs; result: PpfResult };
+	retirement: { inputs: RetirementInputs; result: RetirementResult };
 }
 
 export type CalculatorType = keyof CalculatorMap;
@@ -165,6 +318,12 @@ export function lumpsum( inputs: LumpsumInputs ): LumpsumResult;
 export function swp( inputs: SwpInputs ): SwpResult;
 export function goal( inputs: GoalInputs ): GoalResult;
 export function emi( inputs: EmiInputs ): EmiResult;
+export function fd( inputs: FdInputs ): FdResult;
+export function rd( inputs: RdInputs ): RdResult;
+export function cagr( inputs: CagrInputs ): CagrResult;
+export function stepUpSip( inputs: StepUpSipInputs ): StepUpSipResult;
+export function ppf( inputs: PpfInputs ): PpfResult;
+export function retirement( inputs: RetirementInputs ): RetirementResult;
 
 /** Runs a calculator by type. Throws on an unknown type. */
 export function calculate<T extends CalculatorType>( type: T, inputs: CalculatorMap[ T ][ 'inputs' ] ): CalculatorMap[ T ][ 'result' ];

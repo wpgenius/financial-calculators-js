@@ -1,4 +1,4 @@
-/*! financial-calculators 1.2.0 | MIT | https://wpgenius.github.io/financial-calculators-js/ */
+/*! financial-calculators 1.3.0 | MIT | https://wpgenius.github.io/financial-calculators-js/ */
 
 // src/utils.js
 function readNumber(name, value, min = 0) {
@@ -61,14 +61,14 @@ function readStartYear(startYear) {
   }
   return readInteger("startYear", startYear, -1e6);
 }
-function yearlySeries(months, point, startYear) {
+function yearlySeries(months, point, startYear, from = 0) {
   const at = (month) => {
     const year = month / 12;
     const base = startYear === void 0 ? { year, month } : { year, month, calendarYear: startYear + Math.floor(year) };
     return { ...base, ...point(month) };
   };
   const series = [];
-  for (let month = 0; month < months; month += 12) {
+  for (let month = from; month < months; month += 12) {
     series.push(at(month));
   }
   series.push(at(months));
@@ -252,8 +252,222 @@ function emi(inputs) {
   });
 }
 
+// src/calculators/fd.js
+var PAYOUTS = { maturity: 0, monthly: 1, quarterly: 3, yearly: 12 };
+function fd(inputs) {
+  const { amount, annualRate, years, compoundingPerYear = 4, payout = "maturity", startYear } = readInputs(inputs);
+  const invested = readNumber("amount", amount);
+  const rate = readNumber("annualRate", annualRate) / 100;
+  const months = toMonths(years);
+  const k = readInteger("compoundingPerYear", compoundingPerYear, 1);
+  const firstYear = readStartYear(startYear);
+  if (!Object.prototype.hasOwnProperty.call(PAYOUTS, payout)) {
+    throw new RangeError(`payout must be one of ${Object.keys(PAYOUTS).join(", ")}, got "${String(payout)}".`);
+  }
+  const period = PAYOUTS[payout];
+  const earned = (month) => invested * growth(rate / k, k * month / 12);
+  const payoutAmount = period ? earned(period) : 0;
+  const interestAt = (month) => period ? Math.floor(month / period) * payoutAmount + earned(month % period) : earned(month);
+  const returns = interestAt(months);
+  return finiteResult({
+    invested,
+    returns,
+    total: invested + returns,
+    payoutAmount,
+    months,
+    series: yearlySeries(months, (month) => {
+      const interest = interestAt(month);
+      return { invested, interest, total: invested + interest };
+    }, firstYear)
+  });
+}
+
+// src/calculators/rd.js
+function rd(inputs) {
+  const { monthlyAmount, annualRate, years, compoundingPerYear = 4, startYear } = readInputs(inputs);
+  const amount = readNumber("monthlyAmount", monthlyAmount);
+  const rate = readNumber("annualRate", annualRate) / 100;
+  const months = toMonths(years);
+  const k = readInteger("compoundingPerYear", compoundingPerYear, 1);
+  const firstYear = readStartYear(startYear);
+  const i = growth(rate / k, k / 12);
+  const total = annuityDueValue(amount, i, months);
+  const invested = amount * months;
+  return finiteResult({
+    invested,
+    returns: total - invested,
+    total,
+    months,
+    series: yearlySeries(months, (month) => ({
+      invested: amount * month,
+      total: annuityDueValue(amount, i, month)
+    }), firstYear)
+  });
+}
+
+// src/calculators/cagr.js
+function cagr(inputs) {
+  const { startValue, endValue, years, startYear } = readInputs(inputs);
+  const start = readNumber("startValue", startValue);
+  const end = readNumber("endValue", endValue);
+  const months = toMonths(years);
+  const firstYear = readStartYear(startYear);
+  if (start === 0) {
+    throw new RangeError("startValue must be more than 0: growth from nothing has no rate.");
+  }
+  const ratio = end / start;
+  return finiteResult({
+    cagr: Math.expm1(Math.log(ratio) * 12 / months) * 100,
+    startValue: start,
+    endValue: end,
+    gain: end - start,
+    totalReturn: (end - start) / start * 100,
+    months,
+    series: yearlySeries(months, (month) => ({
+      value: month === months ? end : start * Math.pow(ratio, month / months)
+    }), firstYear)
+  });
+}
+
+// src/calculators/step-up-sip.js
+function stepUpSip(inputs) {
+  const { monthlyAmount, annualRate, years, stepUpRate = 0, stepUpAmount = 0, startYear } = readInputs(inputs);
+  const amount = readNumber("monthlyAmount", monthlyAmount);
+  const i = readNumber("annualRate", annualRate) / 100 / 12;
+  const months = toMonths(years);
+  const rise = readNumber("stepUpRate", stepUpRate) / 100;
+  const add = readNumber("stepUpAmount", stepUpAmount);
+  const firstYear = readStartYear(startYear);
+  if (rise > 0 && add > 0) {
+    throw new RangeError("Use stepUpRate or stepUpAmount, not both.");
+  }
+  const amountAt = (month) => {
+    const steps = Math.floor(month / 12);
+    return amount * Math.pow(1 + rise, steps) + add * steps;
+  };
+  const invested = [0];
+  const totals = [0];
+  for (let month = 0; month < months; month++) {
+    const instalment = amountAt(month);
+    invested.push(invested[month] + instalment);
+    totals.push((totals[month] + instalment) * (1 + i));
+  }
+  return finiteResult({
+    invested: invested[months],
+    returns: totals[months] - invested[months],
+    total: totals[months],
+    finalMonthlyAmount: amountAt(months - 1),
+    months,
+    series: yearlySeries(months, (month) => ({
+      invested: invested[month],
+      total: totals[month]
+    }), firstYear)
+  });
+}
+
+// src/calculators/ppf.js
+var TERM = 15;
+var EXTENSION = 5;
+function ppf(inputs) {
+  const { yearlyAmount, annualRate, years = TERM, maxYearlyAmount, startYear } = readInputs(inputs);
+  const deposit = readNumber("yearlyAmount", yearlyAmount);
+  const rate = readNumber("annualRate", annualRate) / 100;
+  const term = readInteger("years", years, TERM);
+  const firstYear = readStartYear(startYear);
+  if (term > MAX_YEARS || (term - TERM) % EXTENSION !== 0) {
+    throw new RangeError(`years must be ${TERM} plus extensions of ${EXTENSION} (15, 20, 25\u2026), at most ${MAX_YEARS}, got ${term}.`);
+  }
+  if (maxYearlyAmount !== void 0 && deposit > readNumber("maxYearlyAmount", maxYearlyAmount)) {
+    throw new RangeError(`yearlyAmount must be at most ${maxYearlyAmount}, got ${deposit}.`);
+  }
+  const balances = [0];
+  const schedule = [];
+  for (let year = 1; year <= term; year++) {
+    const interest = (balances[year - 1] + deposit) * rate;
+    const balance = balances[year - 1] + deposit + interest;
+    balances.push(balance);
+    schedule.push({ year, deposit, interest, balance });
+  }
+  const invested = deposit * term;
+  const total = balances[term];
+  return finiteResult({
+    invested,
+    returns: total - invested,
+    total,
+    months: term * 12,
+    schedule,
+    series: yearlySeries(term * 12, (month) => ({
+      invested: deposit * (month / 12),
+      total: balances[month / 12]
+    }), firstYear)
+  });
+}
+
+// src/calculators/retirement.js
+function retirement(inputs) {
+  const {
+    currentAge,
+    retirementAge,
+    lifeExpectancy,
+    monthlyExpenses,
+    currentSavings = 0,
+    inflationRate,
+    annualRate,
+    retirementRate,
+    startYear
+  } = readInputs(inputs);
+  const age = readNumber("currentAge", currentAge);
+  const retireAt = readNumber("retirementAge", retirementAge);
+  const lastAge = readNumber("lifeExpectancy", lifeExpectancy);
+  if (retireAt <= age) {
+    throw new RangeError(`retirementAge must be more than currentAge (${age}), got ${retireAt}.`);
+  }
+  if (lastAge <= retireAt) {
+    throw new RangeError(`lifeExpectancy must be more than retirementAge (${retireAt}), got ${lastAge}.`);
+  }
+  const expenses = readNumber("monthlyExpenses", monthlyExpenses);
+  const savings = readNumber("currentSavings", currentSavings);
+  const inflation = readNumber("inflationRate", inflationRate) / 100;
+  const rate = readNumber("annualRate", annualRate) / 100;
+  const afterRate = readNumber("retirementRate", retirementRate) / 100 / 12;
+  const months = toMonths(retireAt - age);
+  const retirementMonths = toMonths(lastAge - retireAt);
+  const firstYear = readStartYear(startYear);
+  const expensesAtRetirement = expenses * Math.pow(1 + inflation, months / 12);
+  const needed = new Array(retirementMonths + 1).fill(0);
+  for (let month = retirementMonths - 1; month >= 0; month--) {
+    const spent = expensesAtRetirement * Math.pow(1 + inflation, Math.floor(month / 12));
+    needed[month] = spent + needed[month + 1] / (1 + afterRate);
+  }
+  const corpus = needed[0];
+  const savingsAt = (month) => savings * Math.pow(1 + rate, month / 12);
+  const savingsFutureValue = savingsAt(months);
+  const shortfall = Math.max(0, corpus - savingsFutureValue);
+  const monthlyInvestment = shortfall / annuityDueValue(1, rate / 12, months);
+  const surplus = Math.max(0, savingsFutureValue - corpus);
+  const point = (month) => ({
+    age: age + month / 12,
+    balance: month < months ? savingsAt(month) + annuityDueValue(monthlyInvestment, rate / 12, month) : needed[month - months] + surplus * Math.pow(1 + afterRate, month - months)
+  });
+  return finiteResult({
+    expensesAtRetirement,
+    corpus,
+    savingsFutureValue,
+    shortfall,
+    monthlyInvestment,
+    totalInvested: monthlyInvestment * months,
+    months,
+    retirementMonths,
+    ...firstYear === void 0 ? {} : { retirementYear: firstYear + Math.floor(months / 12) },
+    series: [
+      ...yearlySeries(months, point, firstYear),
+      ...yearlySeries(months + retirementMonths, point, firstYear, months).slice(1)
+    ]
+  });
+}
+
 // src/calculators/index.js
-var registry = new Map(Object.entries({ sip, lumpsum, swp, goal, emi }));
+var registry = new Map(Object.entries({ sip, lumpsum, swp, goal, emi, fd, rd, cagr, stepUpSip, ppf, retirement }));
 function types() {
   return [...registry.keys()];
 }
@@ -565,7 +779,7 @@ function amountInWords(value, { system = "indian", words } = {}) {
   }
   const w = readWords(words);
   let digits;
-  let negative = false;
+  let negative;
   if (typeof value === "number") {
     if (!Number.isFinite(value)) {
       throw new TypeError(`value must be a finite number, got ${value}.`);
@@ -591,20 +805,26 @@ function amountInWords(value, { system = "indian", words } = {}) {
 }
 
 // src/index.js
-var VERSION = true ? "1.2.0" : "development";
+var VERSION = true ? "1.3.0" : "development";
 export {
   VERSION,
   amountInWords,
+  cagr,
   calculate,
   emi,
+  fd,
   formatCompact,
   formatCurrency,
   formatNumber,
   goal,
   groupDigits,
   lumpsum,
+  ppf,
+  rd,
   register,
+  retirement,
   sip,
+  stepUpSip,
   swp,
   types
 };
