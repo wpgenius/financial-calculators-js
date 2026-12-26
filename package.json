@@ -70,12 +70,12 @@
     "serve": "node scripts/serve.mjs"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
-    "@playwright/test": "^1.65.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "esbuild": "^0.28.2",
-    "eslint": "^9.39.5",
-    "globals": "^17.14.0",
-    "typescript": "^7.0.2"
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "typescript": "^7.1.2"
   },
   "types": "./types/financial-calculators.d.ts"
 }
