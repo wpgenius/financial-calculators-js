@@ -11,10 +11,10 @@
 	<meta name="twitter:card" content="summary_large_image">
 	<script>try{var t=localStorage.getItem("fc-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 	<link rel="stylesheet" href="assets/site.css">
-	<title>financial-calculators – SIP, EMI, SWP, goal and lump sum calculators in plain JavaScript</title>
-	<meta name="description" content="A small, dependency-free JavaScript library for SIP, lump sum, SWP, goal and EMI calculations, Indian and international number formatting, and amounts in words.">
+	<title>financial-calculators – SIP, EMI, FD, RD, PPF, CAGR and retirement calculators in plain JavaScript</title>
+	<meta name="description" content="A small, dependency-free JavaScript library for SIP, step-up SIP, lump sum, SWP, goal, EMI, FD, RD, PPF, CAGR and retirement calculations, Indian and international number formatting, and amounts in words.">
 	<meta property="og:title" content="financial-calculators">
-	<meta property="og:description" content="SIP, lump sum, SWP, goal and EMI calculators in plain JavaScript, with Indian and international number formatting and amounts in words. No dependencies.">
+	<meta property="og:description" content="SIP, step-up SIP, lump sum, SWP, goal, EMI, FD, RD, PPF, CAGR and retirement calculators in plain JavaScript, with Indian and international number formatting and amounts in words. No dependencies.">
 	<meta property="og:image:alt" content="financial-calculators: financial formulas, number formatting and amounts in words in plain JavaScript.">
 </head>
 <body>
@@ -42,7 +42,7 @@
 	<section class="hero">
 		<div class="wrap">
 			<h1>Financial calculators in <em>plain JavaScript</em></h1>
-			<p class="lead">SIP, lump sum, SWP, goal and loan EMI formulas, with yearly series ready for charts, Indian and international number formatting, and amounts in words. No dependencies, about 3&nbsp;KB gzipped.</p>
+			<p class="lead">SIP, step-up SIP, lump sum, SWP, goal, EMI, FD, RD, PPF, CAGR and retirement formulas, with yearly series ready for charts, Indian and international number formatting, and amounts in words. No dependencies, about 6&nbsp;KB gzipped.</p>
 			<div class="actions">
 				<a class="btn btn-primary" href="#demos">Try the demos</a>
 				<a class="btn" href="#get-started">Get started</a>
@@ -126,8 +126,8 @@
 				<p>No classes, no state, no DOM. You pass inputs, you get numbers back, and you decide how to show them.</p>
 			</div>
 			<ol class="steps">
-				<li><h3>Call a calculator</h3><p><code>sip()</code>, <code>lumpsum()</code>, <code>swp()</code>, <code>goal()</code> or <code>emi()</code> with one object of inputs. Rates are % a year; years may have fractions.</p></li>
-				<li><h3>Get totals and a series</h3><p>Every result has its totals plus a <code>series</code> with one point per year, ready for a line or bar chart. EMI adds a yearly repayment schedule.</p></li>
+				<li><h3>Call a calculator</h3><p><code>sip()</code>, <code>emi()</code>, <code>fd()</code>, <code>retirement()</code> or any of the others with one object of inputs. Rates are % a year; years may have fractions.</p></li>
+				<li><h3>Get totals and a series</h3><p>Every result has its totals plus a <code>series</code> with one point per year, ready for a line or bar chart. EMI and PPF add a yearly schedule.</p></li>
 				<li><h3>Format for people</h3><p><code>formatCurrency()</code>, <code>formatCompact()</code> for chart axes, and <code>amountInWords()</code> in the Indian or international system.</p></li>
 			</ol>
 		</div>
@@ -140,12 +140,12 @@
 				<h2>What's inside</h2>
 			</div>
 			<div class="features">
-				<div class="feature"><h3>Five calculators</h3><p>SIP, lump sum (yearly, quarterly or monthly compounding), SWP, time-based goal and loan EMI.</p></div>
+				<div class="feature"><h3>Eleven calculators</h3><p>SIP, step-up SIP, lump sum, SWP, goal, EMI, FD, RD, PPF, CAGR and retirement.</p></div>
 				<div class="feature"><h3>Honest edge cases</h3><p>SWP stops at zero and reports the month the money runs out; a goal already covered by savings needs nothing more each month; 0% rates work.</p></div>
 				<div class="feature"><h3>Chart-ready series</h3><p>One point per year plus the final month, with invested, total, balance or cumulative interest, depending on the calculator.</p></div>
 				<div class="feature"><h3>Indian and international</h3><p>12,34,567 or 1,234,567; 15L and 2.5Cr or 1.5M; lakh and crore or million and billion.</p></div>
 				<div class="feature"><h3>Amounts in words</h3><p>"Twenty Eight Lakh Eight Thousand Four Hundred and Seventy Seven", with no size limit (BigInt and digit strings too).</p></div>
-				<div class="feature"><h3>Small and typed</h3><p>No dependencies, about 3&nbsp;KB gzipped, TypeScript types included, and unit tests with reference values.</p></div>
+				<div class="feature"><h3>Small and typed</h3><p>No dependencies, about 6&nbsp;KB gzipped, TypeScript types included, and unit tests with reference values.</p></div>
 			</div>
 		</div>
 	</section>
@@ -182,7 +182,7 @@ formatCurrency( loan.emi );  // "₹26,035"
 loan.schedule[ 0 ];          // { year: 1, principalPaid, interestPaid, balance }</code></pre>
 				</div>
 				<div role="tabpanel" id="panel-download" aria-labelledby="tab-download" hidden>
-					<p>Each <a href="https://github.com/wpgenius/financial-calculators-js/releases/latest">release</a> has three files: <code>financial-calculators.min.js</code> (for a <code>&lt;script&gt;</code> tag), the readable <code>financial-calculators.js</code>, and <code>financial-calculators.esm.js</code> for <code>import</code>.</p>
+					<p>Each <a href="https://github.com/wpgenius/financial-calculators-js/releases/latest">release</a> has four files: <code>financial-calculators.min.js</code> (for a <code>&lt;script&gt;</code> tag), the readable <code>financial-calculators.js</code>, <code>financial-calculators.esm.js</code> for <code>import</code> and <code>financial-calculators.cjs</code> for <code>require</code>.</p>
 <pre><code>&lt;script src="financial-calculators.min.js"&gt;&lt;/script&gt;</code></pre>
 				</div>
 			</div>

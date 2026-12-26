@@ -8,8 +8,9 @@ import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 
 const expectedExports = [
-	'VERSION', 'amountInWords', 'calculate', 'emi', 'formatCompact', 'formatCurrency',
-	'formatNumber', 'goal', 'groupDigits', 'lumpsum', 'register', 'sip', 'swp', 'types',
+	'VERSION', 'amountInWords', 'cagr', 'calculate', 'emi', 'fd', 'formatCompact', 'formatCurrency',
+	'formatNumber', 'goal', 'groupDigits', 'lumpsum', 'ppf', 'rd', 'register', 'retirement', 'sip',
+	'stepUpSip', 'swp', 'types',
 ];
 const sipInputs = { monthlyAmount: 25000, annualRate: 12, years: 10 };
 

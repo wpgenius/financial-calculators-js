@@ -129,7 +129,7 @@ test( 'inputs: numeric strings are accepted, bad values throw', () => {
 } );
 
 test( 'calculate, types and register', () => {
-	assert.deepEqual( types(), [ 'sip', 'lumpsum', 'swp', 'goal', 'emi' ] );
+	assert.deepEqual( types(), [ 'sip', 'lumpsum', 'swp', 'goal', 'emi', 'fd', 'rd', 'cagr', 'stepUpSip', 'ppf', 'retirement' ] );
 	assert.equal( round( calculate( 'emi', { principal: 100000, annualRate: 7, years: 1 } ).emi ), 8653 );
 	assert.throws( () => calculate( 'nope', {} ), /Unknown calculator "nope"/ );
 	assert.throws( () => calculate( 'toString', {} ), /Unknown calculator/ );

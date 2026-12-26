@@ -167,7 +167,7 @@ export function amountInWords( value, { system = 'indian', words } = {} ) {
 	}
 	const w = readWords( words );
 	let digits;
-	let negative = false;
+	let negative;
 	if ( typeof value === 'number' ) {
 		if ( ! Number.isFinite( value ) ) {
 			throw new TypeError( `value must be a finite number, got ${ value }.` );

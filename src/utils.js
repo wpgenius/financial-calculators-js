@@ -129,16 +129,17 @@ export function readStartYear( startYear ) {
  * @param {function(number): Object} point       Values at a given month.
  * @param {number}                   [startYear] Calendar year of month 0; adds calendarYear,
  *                                               the whole year that month falls in.
+ * @param {number}                   [from=0]    First month.
  * @return {Array<Object>} Points: { year, month, [calendarYear], ...point(month) }.
  */
-export function yearlySeries( months, point, startYear ) {
+export function yearlySeries( months, point, startYear, from = 0 ) {
 	const at = ( month ) => {
 		const year = month / 12;
 		const base = startYear === undefined ? { year, month } : { year, month, calendarYear: startYear + Math.floor( year ) };
 		return { ...base, ...point( month ) };
 	};
 	const series = [];
-	for ( let month = 0; month < months; month += 12 ) {
+	for ( let month = from; month < months; month += 12 ) {
 		series.push( at( month ) );
 	}
 	series.push( at( months ) );

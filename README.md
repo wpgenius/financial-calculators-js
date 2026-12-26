@@ -9,20 +9,21 @@
 [![Bundle size](https://img.shields.io/bundlephobia/minzip/@wpgenius/financial-calculators)](https://bundlephobia.com/package/@wpgenius/financial-calculators)
 [![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](package.json)
 
-Financial calculators in plain JavaScript, with **no dependencies**: SIP, lump
-sum, SWP, goal and loan EMI formulas with yearly series ready for charts,
-Indian and international number formatting, and amounts in words.
+Financial calculators in plain JavaScript, with **no dependencies**: SIP,
+step-up SIP, lump sum, SWP, goal, loan EMI, FD, RD, PPF, CAGR and retirement
+formulas with yearly series ready for charts, Indian and international number
+formatting, and amounts in words.
 
 **[Live demos](https://wpgenius.github.io/financial-calculators-js/)** · **[Documentation](https://wpgenius.github.io/financial-calculators-js/docs.html)** · **[Releases](https://github.com/wpgenius/financial-calculators-js/releases)**
 
 ## Features
 
-- **Five calculators:** SIP, lump sum (yearly, quarterly or monthly compounding), SWP, time-based goal and loan EMI with a yearly repayment schedule.
+- **Eleven calculators:** SIP, step-up SIP, lump sum, SWP, time-based goal, loan EMI with a yearly schedule, fixed deposit (FD), recurring deposit (RD), PPF, CAGR and retirement.
 - **Chart-ready:** every result has a `series` with one point per year.
 - **Honest edge cases:** SWP stops at zero and reports the month the money runs out; a goal already covered by savings needs 0 a month; 0% rates work.
 - **Indian and international formatting:** 12,34,567 or 1,234,567; 15L and 2.5Cr or 1.5M for chart axes; any currency symbol, before or after.
 - **Amounts in words** in lakh/crore or million/billion, with no size limit.
-- **Small and typed:** about 3 KB minified and gzipped, TypeScript types included, unit-tested against reference values. Works in browsers and Node.js 20+.
+- **Small and typed:** about 6 KB minified and gzipped, TypeScript types included, unit-tested against reference values. Works in browsers and Node.js 20+.
 
 ## Install
 
@@ -88,6 +89,12 @@ the [latest release](https://github.com/wpgenius/financial-calculators-js/releas
 | `swp( { investment, monthlyWithdrawal, annualRate, years } )` | `{ investment, totalWithdrawn, finalBalance, returns, depletedMonth, months, series }` |
 | `goal( { presentCost, currentSavings, inflationRate, annualRate, years } )` | `{ futureCost, savingsFutureValue, shortfall, monthlyInvestment, totalInvested, months, series, … }` |
 | `emi( { principal, annualRate, years } )` | `{ emi, principal, totalInterest, totalPayment, months, schedule, series }` |
+| `fd( { amount, annualRate, years, compoundingPerYear, payout } )` | `{ invested, returns, total, payoutAmount, months, series }` |
+| `rd( { monthlyAmount, annualRate, years, compoundingPerYear } )` | `{ invested, returns, total, months, series }` |
+| `cagr( { startValue, endValue, years } )` | `{ cagr, startValue, endValue, gain, totalReturn, months, series }` |
+| `stepUpSip( { monthlyAmount, annualRate, years, stepUpRate } )` | `{ invested, returns, total, finalMonthlyAmount, months, series }` |
+| `ppf( { yearlyAmount, annualRate, years, maxYearlyAmount } )` | `{ invested, returns, total, months, schedule, series }` |
+| `retirement( { currentAge, retirementAge, lifeExpectancy, monthlyExpenses, … } )` | `{ corpus, monthlyInvestment, expensesAtRetirement, shortfall, months, retirementMonths, series, … }` |
 | `calculate( type, inputs )`, `types()`, `register( type, fn )` | Run a calculator by name, list them, add one |
 | `formatNumber( value, { system, decimals } )` | `"58,08,477"` or `"5,808,477"` |
 | `formatCurrency( value, { symbol, position, system, decimals } )` | `"₹58,08,477"`, `"1,500 €"` |
@@ -165,10 +172,69 @@ series }`. `schedule` has one row per loan year (the last may be shorter):
 `{ year, principalPaid, interestPaid, balance }`. Series points
 `{ year, month, balance, principalPaid, interestPaid }` (cumulative).
 
+#### `fd( { amount, annualRate, years, compoundingPerYear = 4, payout = 'maturity' } )`
+
+Fixed deposit. `payout` is `'maturity'`, or `'monthly'`, `'quarterly'` or
+`'yearly'` to pay the interest out while the deposit stays the same. A payout is
+what the deposit earns in that period at the same effective rate, so a monthly
+payout is slightly less than a third of a quarterly one, as at a bank.
+
+Returns `{ invested, returns, total, payoutAmount, months, series }`: `returns`
+is all the interest, paid out or not, and `payoutAmount` is one full period's
+payout (0 at maturity). Series points `{ year, month, invested, interest, total }`.
+
+```js
+fd( { amount: 100000, annualRate: 7, years: 5 } ).total;                             // 141477.81…
+fd( { amount: 100000, annualRate: 7, years: 5, payout: 'quarterly' } ).payoutAmount; // 1750
+```
+
+#### `rd( { monthlyAmount, annualRate, years, compoundingPerYear = 4 } )`
+
+Recurring deposit at the start of every month, compounded quarterly by default:
+the same result as the formula Indian banks use. Returns and series as `sip()`.
+
+#### `cagr( { startValue, endValue, years } )`
+
+Compound annual growth rate, negative for a loss. `startValue` must be more
+than 0.
+
+Returns `{ cagr, startValue, endValue, gain, totalReturn, months, series }`;
+`cagr` and `totalReturn` are percentages (`12` for 12%). Series points
+`{ year, month, value }` grow at the steady rate.
+
+#### `stepUpSip( { monthlyAmount, annualRate, years, stepUpRate = 0, stepUpAmount = 0 } )`
+
+A SIP whose monthly amount rises once a year, by `stepUpRate` % or by a fixed
+`stepUpAmount` (one of the two). Returns the same as `sip()`, plus
+`finalMonthlyAmount`: the monthly amount in the last year.
+
+#### `ppf( { yearlyAmount, annualRate, years = 15, maxYearlyAmount } )`
+
+Public Provident Fund: one deposit at the start of every year, interest
+credited yearly. `years` is 15, or 15 plus extensions of 5 (20, 25…). The rate
+and the optional limit `maxYearlyAmount` (a larger deposit throws) are inputs,
+because the government changes them.
+
+Returns `{ invested, returns, total, months, schedule, series }`; `schedule` has
+one row per year: `{ year, deposit, interest, balance }`.
+
+#### `retirement( { currentAge, retirementAge, lifeExpectancy, monthlyExpenses, currentSavings = 0, inflationRate, annualRate, retirementRate } )`
+
+The savings needed at retirement to pay the monthly expenses (at today's prices)
+until `lifeExpectancy`, and the monthly investment to get there. Expenses rise
+once a year after retirement; the savings earn `annualRate` before it and
+`retirementRate` after it.
+
+Returns `{ expensesAtRetirement, corpus, savingsFutureValue, shortfall,
+monthlyInvestment, totalInvested, months, retirementMonths, series }`: `corpus`
+is the savings needed, `months` runs until retirement and `retirementMonths`
+after it. With `startYear` it also returns `retirementYear`. Series points
+`{ year, month, age, balance }` cover both, with a point at retirement.
+
 #### By name
 
 ```js
-types();                          // [ 'sip', 'lumpsum', 'swp', 'goal', 'emi' ]
+types();                          // [ 'sip', 'lumpsum', 'swp', 'goal', 'emi', 'fd', … ]
 calculate( 'emi', { principal: 100000, annualRate: 7, years: 1 } ).emi; // 8652.67…
 register( 'myCalc', ( inputs ) => ( { … } ) ); // add or replace a calculator
 ```

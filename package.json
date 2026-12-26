@@ -1,13 +1,18 @@
 {
   "name": "@wpgenius/financial-calculators",
   "version": "1.2.0",
-  "description": "Financial calculators in plain JavaScript with no dependencies: SIP, lump sum, SWP, goal and EMI, Indian and international number formatting, and amounts in words.",
+  "description": "Financial calculators in plain JavaScript with no dependencies: SIP, step-up SIP, lump sum, SWP, goal, EMI, FD, RD, PPF, CAGR and retirement, Indian and international number formatting, and amounts in words.",
   "keywords": [
     "finance",
     "calculator",
     "sip",
     "emi",
     "swp",
+    "fixed-deposit",
+    "recurring-deposit",
+    "ppf",
+    "cagr",
+    "retirement",
     "lumpsum",
     "indian-number-format",
     "number-to-words"
