@@ -24,6 +24,6 @@ jobs:
     name: Linked issue
     runs-on: ubuntu-latest
     steps:
-      - uses: wpgenius/wp-repo-standard/linked-issue@6b6a63c94949d06989b163f8a3c35a353753326b # wp-repo-standard main, 30 Dec 2026 (after v1.3.0)
+      - uses: wpgenius/wp-repo-standard/linked-issue@cdcecdb7c9089577ea6c19bbb9bdda6063f02c10 # v1.4.0
         with:
           required: ${{ vars.REQUIRE_LINKED_ISSUE }}
